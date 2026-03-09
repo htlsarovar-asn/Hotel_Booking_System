@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<meta charset="utf-8">
+<title>Invoice</title>
+
+<style>
+
+body{
+    font-family: Arial, Helvetica, sans-serif;
+    background:#f4f6f8;
+}
+
+.invoice-box{
+    width:900px;
+    margin:auto;
+    background:white;
+    padding:40px;
+    border-radius:8px;
+    box-shadow:0 0 18px rgba(0,0,0,0.08);
+}
+
+.header{
+    display:flex;
+    align-items:center;
+    border-bottom:3px solid #1a7f8c;
+    padding-bottom:18px;
+}
+
+.logo{
+    width:85px;
+}
+
+.hotel-info{
+    margin-left:15px;
+}
+
+.hotel-name{
+    font-size:32px;
+    font-weight:bold;
+    color:#0b5964;
+}
+
+.hotel-address{
+    font-size:14px;
+    color:#1a7f8c;
+}
+
+.hotel-contact{
+    font-size:13px;
+    color:#1a7f8c;
+}
+
+.invoice-title{
+    margin-left:auto;
+    font-size:28px;
+    font-weight:bold;
+    color:#333;
+}
+
+.bill-info{
+    display:flex;
+    justify-content:space-between;
+    margin-top:25px;
+    font-size:14px;
+}
+
+.stay-info{
+    display:flex;
+    justify-content:space-between;
+    margin-top:12px;
+    font-size:14px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:30px;
+}
+
+th{
+    background:#0b5964;
+    color:white;
+    padding:12px;
+    text-align:left;
+}
+
+td{
+    border:1px solid #ddd;
+    padding:12px;
+}
+
+.right{
+    text-align:right;
+}
+
+.center{
+    text-align:center;
+}
+
+.total-section{
+    width:320px;
+    margin-top:25px;
+    margin-left:auto;
+}
+
+.total-section table td{
+    border:none;
+    padding:8px;
+}
+
+.total{
+    font-size:18px;
+    font-weight:bold;
+    border-top:2px solid #000;
+}
+
+.signature{
+    margin-top:80px;
+    text-align:right;
+}
+
+.footer{
+    text-align:center;
+    margin-top:50px;
+    font-size:13px;
+    color:#555;
+}
+
+.buttons{
+    text-align:center;
+    margin-top:25px;
+}
+
+button{
+    padding:10px 22px;
+    margin:5px;
+    font-size:14px;
+    border:none;
+    background:#0b5964;
+    color:white;
+    border-radius:4px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#08444d;
+}
+
+@media print{
+
+body{
+background:white;
+}
+
+.buttons{
+display:none;
+}
+
+.invoice-box{
+box-shadow:none;
+width:100%;
+padding:0;
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="invoice-box">
+
+<div class="header">
+
+<img src="{{ url_for('static', filename='logo.png') }}" class="logo">
+
+<div class="hotel-info">
+
+<div class="hotel-name">{{ hotel.hotel_name }}</div>
+
+<div class="hotel-address">{{ hotel.address }}</div>
+
+<div class="hotel-contact">
+Phone: {{ hotel.phone }} | Email: {{ hotel.email }}
+
+{% if settings.GST_ENABLED == "1" %} <br>
+GSTIN: {{ settings.GST_NUMBER }}
+{% endif %}
+
+</div>
+
+</div>
+
+<div class="invoice-title">
+
+</div>
+
+</div>
+
+<div class="bill-info">
+
+<div>
+<b>Invoice No:</b> SVR-{{ "%04d"|format(bill.id) }}<br>
+<b>Date:</b> {{ bill.created_at.strftime('%d-%m-%Y') }}
+</div>
+
+<div>
+<b>Customer:</b> {{ bill.customer_name }}<br>
+<b>Type:</b> {{ bill.bill_type }}
+</div>
+
+</div>
+
+<div class="stay-info">
+
+<div>
+<b>Check-in:</b>
+{{ bill.checkin.strftime('%d-%m-%Y %I:%M %p') if bill.checkin else "N/A" }}
+</div>
+
+<div>
+<b>Check-out:</b>
+{{ bill.checkout.strftime('%d-%m-%Y %I:%M %p') if bill.checkout else "N/A" }}
+</div>
+
+</div>
+
+<table>
+
+<tr>
+<th>Description</th>
+<th class="center">Qty</th>
+<th class="right">Amount (₹)</th>
+</tr>
+
+{% for item in items %}
+
+<tr>
+<td>{{ item.name }}</td>
+<td class="center">{{ item.qty }}</td>
+<td class="right">₹ {{ "%.2f"|format(item.amount) }}</td>
+</tr>
+
+{% endfor %}
+
+</table>
+
+<div class="total-section">
+
+<table>
+
+<tr>
+<td>Subtotal</td>
+<td class="right">₹ {{ "%.2f"|format(bill.subtotal) }}</td>
+</tr>
+
+{% if bill.discount and bill.discount > 0 %}
+
+<tr>
+<td>Discount</td>
+<td class="right">- ₹ {{ "%.2f"|format(bill.discount) }}</td>
+</tr>
+{% endif %}
+
+{% if settings.GST_ENABLED == "1" %}
+
+<tr>
+<td>GST ({{ bill.gst_percent }}%)</td>
+<td class="right">₹ {{ "%.2f"|format(bill.gst_amount) }}</td>
+</tr>
+{% endif %}
+
+<tr class="total">
+<td>Total</td>
+<td class="right">₹ {{ "%.2f"|format(bill.total) }}</td>
+</tr>
+
+</table>
+
+</div>
+
+
+
+<div class="footer">
+<p>Thank you for staying with us!</p>
+<p>This is a computer generated invoice.</p>
+</div>
+
+<div class="buttons">
+
+<button onclick="window.print()">Print Bill</button>
+
+<a href="{{ url_for('bill_pdf', bill_id=bill.id) }}">
+<button>Download PDF</button>
+</a>
+
+</div>
+
+</div>
+
+</body>
+</html>

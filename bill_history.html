@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2>Bill History</h2>
+
+<table border="1" width="100%" cellpadding="10">
+
+<tr>
+<th>Invoice</th>
+<th>Customer</th>
+<th>Amount</th>
+<th>Date</th>
+<th>Action</th>
+</tr>
+
+{% for bill in bills %}
+
+<tr>
+<td>{{ bill.invoice_no }}</td>
+<td>{{ bill.customer_name }}</td>
+<td>₹ {{ bill.total }}</td>
+<td>{{ bill.created_at.strftime("%d-%m-%Y") }}</td>
+
+<td>
+<a href="/bill/{{bill.id}}">View</a> |
+<a href="/print-bill/{{bill.id}}">Print</a> |
+<a href="/bill/pdf/{{bill.id}}">PDF</a>
+</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+{% endblock %}

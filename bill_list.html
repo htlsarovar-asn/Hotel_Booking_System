@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bill List</title>
+</head>
+
+<body>
+
+<h2>All Bills</h2>
+
+<a href="/bill">Create New Bill</a>
+
+<br><br>
+
+<table border="1" cellpadding="10">
+
+<tr>
+    <th>ID</th>
+    <th>Customer</th>
+    <th>Description</th>
+    <th>Total</th>
+    <th>Date</th>
+    <th>Action</th>
+</tr>
+
+{% for bill in bills %}
+
+<tr>
+
+<td>{{ bill.id }}</td>
+
+<td>{{ bill.customer_name }}</td>
+
+<td>{{ bill.description }}</td>
+
+<td>₹ {{ bill.total }}</td>
+
+<td>{{ bill.created_at }}</td>
+
+<td>
+
+<a href="/bill/{{ bill.id }}">View</a>
+
+|
+
+<a href="/bill/pdf/{{ bill.id }}">PDF</a>
+
+|
+
+<a href="/delete-bill/{{ bill.id }}">Delete</a>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+</body>
+</html>

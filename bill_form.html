@@ -1,0 +1,335 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<style>
+
+.bill-container{
+max-width:900px;
+margin:auto;
+background:white;
+padding:30px;
+border-radius:8px;
+box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+.bill-container h3{
+text-align:center;
+margin-bottom:25px;
+color:#0a4f59;
+}
+
+.form-row{
+display:flex;
+gap:15px;
+margin-bottom:15px;
+}
+
+input, select{
+padding:10px;
+border:1px solid #ccc;
+border-radius:4px;
+width:100%;
+}
+
+button{
+padding:8px 14px;
+background:#0a4f59;
+color:white;
+border:none;
+border-radius:4px;
+cursor:pointer;
+}
+
+button:hover{
+background:#0c6572;
+}
+
+.item-table{
+width:100%;
+border-collapse:collapse;
+margin-top:20px;
+}
+
+.item-table th,
+.item-table td{
+border:1px solid #ccc;
+padding:10px;
+}
+
+.item-table th{
+background:#f2f2f2;
+}
+
+.right{
+text-align:right;
+}
+
+.summary{
+width:320px;
+margin-left:auto;
+margin-top:25px;
+}
+
+.summary-row{
+display:flex;
+justify-content:space-between;
+padding:6px 0;
+}
+
+.summary-row.total{
+font-weight:bold;
+font-size:16px;
+border-top:2px solid #000;
+margin-top:10px;
+padding-top:10px;
+}
+
+</style>
+
+<div class="bill-container">
+
+<h3>Create Invoice</h3>
+
+<form method="POST" action="{{ url_for('create_bill') }}" id="bill-form">
+
+<div class="form-row">
+
+<input type="text" name="customer_name" placeholder="Customer Name" required>
+
+<select name="bill_type" required>
+<option value="">Bill Type</option>
+<option value="Individual">Individual</option>
+<option value="Corporate">Corporate</option>
+</select>
+
+</div>
+
+<div class="form-row">
+
+<input type="datetime-local" name="checkin" required>
+<input type="datetime-local" name="checkout" required>
+
+</div>
+
+<hr>
+
+<h4>Add Item</h4>
+
+<div class="form-row">
+
+<select id="item-type">
+<option value="">Type</option>
+<option value="Room">Room</option>
+<option value="Service">Service</option>
+</select>
+
+<select id="item-name">
+<option value="">Item</option>
+</select>
+
+<input type="number" id="item-qty" value="1" min="1">
+
+<input type="number" id="item-rate" step="0.01" placeholder="Rate">
+
+<button type="button" onclick="addItem()">Add</button>
+
+</div>
+
+<table class="item-table" id="items-table">
+
+<thead>
+<tr>
+<th>Description</th>
+<th class="right">Qty</th>
+<th class="right">Rate</th>
+<th class="right">Amount</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody></tbody>
+
+</table>
+
+<div class="summary">
+
+<div class="summary-row">
+<span>Subtotal</span>
+<span id="subtotal">₹0.00</span>
+</div>
+
+<div class="summary-row">
+<span>Discount</span>
+<input type="number" id="discount" name="discount" value="0" min="0" style="width:120px">
+</div>
+
+{% if gst_enabled %}
+
+<div class="summary-row">
+<span>Tax ({{ gst_percent }}%)</span>
+<span id="tax">₹0.00</span>
+</div>
+{% endif %}
+
+<div class="summary-row total">
+<span>TOTAL</span>
+<span id="total">₹0.00</span>
+</div>
+
+</div>
+
+<div id="hidden-items"></div>
+
+<br>
+
+<button type="submit">Generate Bill</button>
+
+</form>
+
+</div>
+
+<script>
+
+const gstEnabled = {{ gst_enabled | tojson }};
+const gstPercent = {{ gst_percent | default(0) | tojson }};
+
+const rooms=["Room 301 - Classic Harmony", "Room 401 - Classic Harmony","Room 303 - Regal Harmony", "Room 403 - Regal Harmony",
+"Room 302 - Classic Residence", "Room 402 - Classic Residence",
+"Room 304 - Classic Residence","Room 404 - Classic Residence","Tavern"];
+const services=["Room Service","Snacks","Tea","Coffee","Laundry"];
+
+const itemType=document.getElementById("item-type");
+const itemName=document.getElementById("item-name");
+const tableBody=document.querySelector("#items-table tbody");
+const hiddenItems=document.getElementById("hidden-items");
+const discountInput=document.getElementById("discount");
+
+let items=[];
+
+itemType.addEventListener("change",function(){
+
+itemName.innerHTML='<option value="">Item</option>';
+
+let list=[];
+
+if(this.value==="Room"){
+list=rooms;
+}
+
+if(this.value==="Service"){
+list=services;
+}
+
+list.forEach(item=>{
+let option=document.createElement("option");
+option.value=item;
+option.textContent=item;
+itemName.appendChild(option);
+});
+
+});
+
+function addItem(){
+
+const name=itemName.value;
+const qty=parseInt(document.getElementById("item-qty").value);
+const rate=parseFloat(document.getElementById("item-rate").value);
+
+if(!name || !qty || !rate){
+alert("Fill item details");
+return;
+}
+
+items.push({name,qty,rate});
+
+const row=tableBody.insertRow();
+
+row.insertCell(0).innerText=name;
+row.insertCell(1).innerText=qty;
+row.insertCell(2).innerText="₹"+rate.toFixed(2);
+row.insertCell(3).innerText="₹"+(qty*rate).toFixed(2);
+
+const action=row.insertCell(4);
+action.innerHTML='<button type="button" onclick="removeRow(this)">Remove</button>';
+
+updateHiddenInputs();
+updateTotals();
+
+document.getElementById("item-qty").value=1;
+document.getElementById("item-rate").value="";
+itemName.value="";
+
+}
+
+function removeRow(btn){
+
+const row=btn.parentNode.parentNode;
+const index=row.rowIndex-1;
+
+row.remove();
+items.splice(index,1);
+
+updateHiddenInputs();
+updateTotals();
+
+}
+
+function updateHiddenInputs(){
+
+hiddenItems.innerHTML="";
+
+items.forEach(item=>{
+let input=document.createElement("input");
+input.type="hidden";
+input.name="items[]";
+input.value=JSON.stringify(item);
+hiddenItems.appendChild(input);
+});
+
+}
+
+function updateTotals(){
+
+let subtotal=0;
+
+items.forEach(item=>{
+subtotal+=item.qty*item.rate;
+});
+
+let discount=parseFloat(discountInput.value)||0;
+
+let taxable=subtotal-discount;
+
+let tax=0;
+
+if(gstEnabled){
+tax=taxable*(gstPercent/100);
+}
+
+let total=taxable+tax;
+
+document.getElementById("subtotal").innerText="₹"+subtotal.toFixed(2);
+
+if(gstEnabled){
+document.getElementById("tax").innerText="₹"+tax.toFixed(2);
+}
+
+document.getElementById("total").innerText="₹"+total.toFixed(2);
+
+}
+
+discountInput.addEventListener("input",updateTotals);
+
+document.getElementById("bill-form").addEventListener("submit",function(e){
+
+if(items.length===0){
+e.preventDefault();
+alert("Add at least one item");
+}
+
+});
+
+</script>
+
+{% endblock %}

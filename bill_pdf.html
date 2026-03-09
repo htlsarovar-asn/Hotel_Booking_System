@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<meta charset="utf-8">
+
+<style>
+
+body{
+font-family: Arial, sans-serif;
+font-size:12px;
+margin:0;
+padding:0;
+color:#333;
+}
+
+.container{
+width:750px;
+margin:auto;
+padding:20px;
+border:1px solid #ccc;
+}
+
+/* HEADER */
+
+.header{
+background:#2c3e50;
+color:white;
+padding:15px;
+}
+
+.header-table{
+width:100%;
+}
+
+.logo{
+width:100px;
+}
+
+.hotel-name{
+font-size:24px;
+font-weight:bold;
+}
+
+.hotel-info{
+text-align:right;
+line-height:18px;
+}
+
+/* INVOICE TITLE */
+
+.invoice-title{
+text-align:center;
+font-size:22px;
+font-weight:bold;
+margin:15px 0;
+color:#2c3e50;
+}
+
+/* CUSTOMER + INVOICE INFO */
+
+.info-section{
+width:100%;
+border:1px solid #ccc;
+margin-bottom:15px;
+}
+
+.info-section td{
+padding:8px;
+border-bottom:1px solid #eee;
+}
+
+.label{
+font-weight:bold;
+}
+
+/* SERVICE TABLE */
+
+.bill-table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+
+.bill-table th{
+background:#34495e;
+color:white;
+padding:8px;
+border:1px solid #444;
+}
+
+.bill-table td{
+border:1px solid #444;
+padding:8px;
+}
+
+.right{
+text-align:right;
+}
+
+.center{
+text-align:center;
+}
+
+/* TOTAL SECTION */
+
+.total-box{
+width:40%;
+float:right;
+margin-top:15px;
+border:1px solid #ccc;
+}
+
+.total-box table{
+width:100%;
+}
+
+.total-box td{
+padding:8px;
+border-bottom:1px solid #eee;
+}
+
+.grand-total{
+background:#f2f2f2;
+font-weight:bold;
+font-size:14px;
+}
+
+/* PAYMENT SECTION */
+
+.payment{
+margin-top:70px;
+}
+
+.signature{
+float:right;
+text-align:center;
+}
+
+/* FOOTER */
+
+.footer{
+margin-top:60px;
+text-align:center;
+font-size:11px;
+color:#555;
+border-top:1px dashed #aaa;
+padding-top:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HEADER -->
+
+<div class="header">
+
+<table class="header-table">
+
+<tr>
+
+<td width="40%">
+<img src="{{ url_for('static', filename='logo.png') }}" class="logo">
+</td>
+
+<td class="hotel-info" width="60%">
+
+<div class="hotel-name">Hotel Sarovar</div>
+
+600 & 612,613 Kacheri Road<br>
+Court More, Asansol, West Bengal<br>
+Phone: 9732078162<br>
+
+{% if gst_enabled %}
+GSTIN: {{ gst_number }}
+{% endif %}
+
+</td>
+
+</tr>
+
+</table>
+
+</div>
+
+<div class="invoice-title">
+TAX INVOICE
+</div>
+
+<!-- CUSTOMER + INVOICE DETAILS -->
+
+<table class="info-section">
+
+<tr>
+<td width="50%">
+<span class="label">Customer Name:</span><br>
+{{ bill.customer_name }}
+</td>
+
+<td width="50%">
+<span class="label">Invoice No:</span> {{ bill.id }}<br>
+<span class="label">Invoice Date:</span> {{ bill.created_at.strftime('%d-%m-%Y') }}
+</td>
+</tr>
+
+<tr>
+<td>
+<span class="label">Customer Type:</span><br>
+{{ bill.customer_type }}
+</td>
+
+<td>
+<span class="label">Place of Supply:</span><br>
+West Bengal
+</td>
+</tr>
+
+</table>
+
+<!-- SERVICE DETAILS -->
+
+<table class="bill-table">
+
+<tr>
+<th>Description</th>
+<th class="center">Qty</th>
+<th class="right">Amount (₹)</th>
+</tr>
+
+<tr>
+<td>{{ bill.description }}</td>
+<td class="center">{{ bill.quantity }}</td>
+<td class="right">₹ {{ bill.subtotal }}</td>
+</tr>
+
+</table>
+
+<!-- TOTAL -->
+
+<div class="total-box">
+
+<table>
+
+<tr>
+<td>Subtotal</td>
+<td class="right">₹ {{ bill.subtotal }}</td>
+</tr>
+
+{% if gst_enabled %}
+
+<tr>
+<td>CGST ({{ bill.gst_percent/2 }}%)</td>
+<td class="right">₹ {{ bill.gst_amount/2 }}</td>
+</tr>
+
+<tr>
+<td>SGST ({{ bill.gst_percent/2 }}%)</td>
+<td class="right">₹ {{ bill.gst_amount/2 }}</td>
+</tr>
+
+{% endif %}
+
+<tr class="grand-total">
+<td>Total Amount</td>
+<td class="right">₹ {{ bill.total }}</td>
+</tr>
+
+</table>
+
+</div>
+
+<div style="clear:both"></div>
+
+<!-- PAYMENT / SIGNATURE -->
+
+<div class="payment">
+
+<div class="signature">
+Authorized Signature
+</div>
+
+</div>
+
+<!-- FOOTER -->
+
+<div class="footer">
+
+Thank you for choosing <b>Hotel Sarovar</b>.<br>
+We hope to see you again!<br>
+This is a computer generated invoice.
+
+</div>
+
+</div>
+
+</body>
+</html>
